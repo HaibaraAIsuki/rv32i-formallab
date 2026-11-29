@@ -7,7 +7,12 @@ module tb_cpu_smoke;
     logic [31:0] rom [0:4];
     logic [31:0] expected_regs [0:31];
 
-    single_cycle_cpu #(.RESET_PC(BASE)) dut (.*);
+    logic [31:0] unused_mem_addr, unused_mem_wdata;
+    logic [3:0] unused_rmask, unused_wmask;
+    rv32i_pkg::retire_t unused_retire;
+    single_cycle_cpu #(.RESET_PC(BASE)) dut (.clk, .reset, .pc, .instr, .fault,
+        .mem_addr(unused_mem_addr), .mem_wdata(unused_mem_wdata), .mem_rmask(unused_rmask),
+        .mem_wmask(unused_wmask), .mem_rdata(32'b0), .retire(unused_retire));
 
     // Return an illegal instruction on any out-of-image fetch.
     always_comb begin

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   alu:
-    name: Core smoke test / ALU simulation and formal / toolchain
+    name: RV32I cores / simulation and formal
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -37,6 +37,10 @@ jobs:
         run: make sim-alu
       - name: Single-cycle CPU executes alu_smoke.S
         run: make sim-cpu
+      - name: Compare single-cycle and pipeline retirements against the Spike trace
+        run: make sim-rv32i
+      - name: RV32I instruction models and pipeline properties
+        run: make formal-cpu
       - name: ALU formal properties
         run: make formal-alu
       - name: RV32I assembler smoke test
@@ -47,6 +51,7 @@ jobs:
         with:
           name: starter-checks-debug
           path: |
+            build/cpu_formal_*/
             build/alu_formal/
             build/alu.vcd
           if-no-files-found: ignore

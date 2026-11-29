@@ -1,5 +1,7 @@
 # Learning roadmap
 
+The single-cycle and five-stage RTL, regressions, and formal checks are implemented. See the [verification notes](cpu-verification.md) for the current coverage and assumptions. The stages below describe the learning sequence.
+
 ## Stage 1: 32-bit ALU
 - Read RV32I arithmetic and shift semantics.
 - Inspect `rtl/alu.sv` and compare signed versus unsigned cases.

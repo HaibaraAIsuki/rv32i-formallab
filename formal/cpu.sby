@@ -1,0 +1,35 @@
+[tasks]
+isa
+pipeline pipe
+cover pipe
+
+[options]
+isa: mode bmc
+isa: depth 1
+pipeline: mode bmc
+pipeline: depth 10
+cover: mode cover
+cover: depth 10
+
+[engines]
+smtbmc boolector
+
+[script]
+plugin -i slang
+isa: read_slang --top isa_step -DRISCV_FORMAL_XLEN=32 -DRISCV_FORMAL_ILEN=32 -DRISCV_FORMAL_ALIGNED_MEM rv32i_pkg.sv alu.sv rv32i_decode.sv rv32i_execute.sv single_cycle_cpu.sv rv32i_models.v rvfi_adapter.sv rv32i_reference.sv isa_step.sv
+isa: prep -top isa_step
+pipe: read_slang --top pipeline_properties -DRISCV_FORMAL_XLEN=32 -DRISCV_FORMAL_ILEN=32 -DRISCV_FORMAL_ALIGNED_MEM rv32i_pkg.sv alu.sv rv32i_decode.sv rv32i_execute.sv pipeline_cpu.sv rv32i_models.v rvfi_adapter.sv rv32i_reference.sv pipeline_properties.sv
+pipe: prep -top pipeline_properties
+
+[files]
+rtl/rvfi_adapter.sv
+formal/rv32i_reference.sv
+rtl/rv32i_pkg.sv
+rtl/alu.sv
+rtl/rv32i_decode.sv
+rtl/rv32i_execute.sv
+rtl/single_cycle_cpu.sv
+rtl/pipeline_cpu.sv
+formal/isa_step.sv
+formal/pipeline_properties.sv
+build/rv32i_models.v

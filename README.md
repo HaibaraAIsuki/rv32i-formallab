@@ -2,7 +2,7 @@
 
 > Learn RISC-V microarchitecture and formal verification by building a small RV32I processor from scratch.
 
-**Status:** The single-cycle core executes ADDI, ADD, SUB and JAL using the integer ALU and a combinational instruction-memory port. The smoke test checks the PC and register file after each instruction. The formal checks cover the ALU.
+The single-cycle reference core and the five-stage IF/ID/EX/MEM/WB core implement the RV32I base instruction set for a single hart with aligned, little-endian memory. Both cores run the same linked assembly program, expose instruction retirement, and stop precisely on traps. The pipeline forwards register results, interlocks load-use dependencies, and flushes younger instructions on redirects.
 
 ## Goals
 
@@ -12,17 +12,17 @@
 4. Expose the RISC-V Formal Interface (RVFI) and integrate [riscv-formal](https://github.com/YosysHQ/riscv-formal).
 5. Preserve meaningful bugs, counterexamples, fixes, and reproducible evidence in a **Formal-Guided Bug Lab**.
 
-## Roadmap
+## Core and verification status
 
-- [x] Create the public repository.
-- [x] **Stage 1 — ALU:** implement arithmetic/logic, test edge cases, and prove combinational properties.
-- [ ] **Stage 2 — Datapath:** register file, instruction decoder, immediate generator, PC, and memory interface.
-- [ ] **Stage 3 — RV32I:** gradually implement arithmetic, branches/jumps, and loads/stores.
-- [ ] **Stage 4 — Module formal:** properties for x0, PC, branches, alignment, and byte enables.
-- [ ] **Stage 5 — ISA formal:** RVFI signals, riscv-formal checks, and carefully documented assumptions.
-- [ ] **Stage 6 — Bug lab + CI:** intentional mutations, generated counterexamples, and regression tests.
+| Component | What the repository checks |
+| --- | --- |
+| Integer datapath and control | Register and immediate ALU operations, upper immediates, all six branches, JAL and JALR |
+| Memory | Byte, halfword and word lanes, signed and unsigned loads, masked stores and misalignment traps |
+| Execution environment | Ordered FENCE, terminal ECALL/EBREAK, illegal instructions and misaligned control transfers |
+| Regression | Both cores versus a Spike retirement fixture, actual bus stores, trap side effects and optional live Spike comparison |
+| Formal | ALU combinational proof, arbitrary-state single-instruction ISA checks, ten-step pipeline checks and reachability covers |
 
-The initial target is a simple **single-cycle** educational design (no pipeline, caches, or OS). Full RV32I support is a future milestone, not a current claim.
+The memory timing, formal assumptions and a reproduced load-use counterexample are described in the [verification notes](docs/cpu-verification.md).
 
 ## Tooling
 
@@ -30,7 +30,7 @@ The initial target is a simple **single-cycle** educational design (no pipeline,
 - [Verilator](https://www.veripool.org/verilator/) (simulation and lint)
 - [Yosys](https://github.com/YosysHQ/yosys) and [SymbiYosys](https://github.com/YosysHQ/sby) (formal)
 - An SMT solver such as Boolector
-- Later: Cocotb, RVFI, riscv-formal, and RISC-V ISA tests
+- Spike (optional live comparison), RVFI and pinned riscv-formal instruction models
 
 On Ubuntu, the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) is a convenient option for Yosys/SymbiYosys/solvers. Ensure `verilator` and `sby` are on your `PATH`.
 
@@ -54,7 +54,10 @@ In the VS Code terminal or via **Terminal → Run Task**:
 
 ```bash
 make doctor            # check installed dependencies
-make test              # lint + RTL simulation + ALU formal
+make test              # lint, both cores, ALU and CPU formal checks
+make sim-rv32i         # compare both cores against the saved Spike trace
+make compare-spike     # repeat with spike installed locally
+make formal-cpu        # check the single-cycle and pipeline retirement channels
 make sim-cpu           # execute sw/asm/alu_smoke.S on the single-cycle RTL
 make wave-alu          # generate wave and open GTKWave
 make toolchain-check   # assemble a small RV32I example
@@ -88,12 +91,11 @@ The formal entry point is `formal/alu.sby`; it checks combinational properties o
 ## Repository layout
 
 ```text
-rtl/           Single-cycle CPU and integer ALU
+rtl/           Single-cycle and pipeline cores, shared decode/execute, ALU, RVFI adapter
 tb/            Simulation testbenches (Cocotb planned)
 formal/        Properties and SymbiYosys configurations
 docs/          Learning roadmap and verification notes
-bugs/          Counterexample write-ups and mutations (planned)
-sw/            RV32I assembly smoke program
+sw/            RV32I assembly regressions
 ```
 
 ## References
